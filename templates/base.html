@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="{% block description %}Search current conditions, a 5-day forecast and a location map for any city.{% endblock %}">
+  <title>{% block title %}Weather Dashboard{% endblock %}</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Ccircle cx='24' cy='24' r='9' fill='%23ffb547'/%3E%3Cg stroke='%23ffb547' stroke-width='3' stroke-linecap='round'%3E%3Cpath d='M24 4v6M24 38v6M4 24h6M38 24h6'/%3E%3C/g%3E%3C/svg%3E">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  {% block head %}{% endblock %}
+</head>
+<body class="{% block body_class %}sky-clouds{% endblock %}">
+
+  {% from "_macros.html" import topbar with context %}
+  {{ topbar(active=active_page|default(''), units=units|default('metric')) }}
+
+  <main class="wrap {% block wrap_class %}{% endblock %}">
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    <span>Data from OpenWeather · built with Flask</span>
+    <span>© {{ year }} Weather Dashboard</span>
+  </footer>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    // Tiny toast helper used by result/compare pages.
+    window.toast = function (msg) {
+      var el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.add('is-visible');
+      clearTimeout(window.__toastT);
+      window.__toastT = setTimeout(function () { el.classList.remove('is-visible'); }, 2200);
+    };
+  </script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

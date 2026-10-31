@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% from "_macros.html" import wicon, icon with context %}
+
+{% block title %}{{ code or 500 }} — {{ message }}{% endblock %}
+{% block body_class %}sky-mist{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+
+{% block content %}
+<div class="card" style="text-align:center; padding:44px 26px">
+  <div class="empty__icon" aria-hidden="true" style="margin:0 auto">{{ wicon('mist') }}</div>
+  <h1 style="margin-bottom:6px">
+    {% if code == 404 %}City not found{% elif code == 503 or code == 504 %}Service unreachable{% else %}Something went wrong{% endif %}
+  </h1>
+  <p class="muted" style="max-width:44ch; margin:0 auto 18px">
+    {{ message }}{% if city %} You searched for <strong>{{ city }}</strong>.{% endif %}
+  </p>
+
+  <form action="{{ url_for('result') }}" method="post" class="searchbar"
+        style="max-width:420px; margin:0 auto; justify-content:center">
+    <input type="hidden" name="units" value="{{ units|default('metric') }}">
+    <div class="field" style="flex:1 1 200px">
+      <label class="label sr-only" for="cityRetry">Try another city</label>
+      <input type="text" id="cityRetry" name="city" placeholder="Try another city…" required autofocus>
+    </div>
+    <div class="field" style="flex:0 0 auto; align-self:end">
+      <button class="btn btn--primary" type="submit">Search</button>
+    </div>
+  </form>
+
+  <div class="row" style="justify-content:center; margin-top:20px">
+    <a class="btn btn--ghost btn--sm" href="{{ url_for('home', units=units|default('metric')) }}">← Home</a>
+    <a class="btn btn--ghost btn--sm" href="{{ url_for('history', units=units|default('metric')) }}">{{ icon('history', 'ico') }} History</a>
+  </div>
+</div>
+{% endblock %}

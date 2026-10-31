@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+{% from "_macros.html" import wicon, icon with context %}
+
+{% block title %}Search history{% endblock %}
+{% block body_class %}sky-clouds{% endblock %}
+
+{% block content %}
+<div class="stack">
+
+  <section class="card">
+    <div class="row" style="align-items:flex-end">
+      <div>
+        <p class="eyebrow">Saved automatically</p>
+        <h1 style="margin-bottom:4px">Search history</h1>
+        <p class="muted small" style="margin:0">
+          {{ stats['searches'] or 0 }} searches · {{ stats['cities'] or 0 }} cities
+          {% if stats['avg_temp'] %}· average {{ stats['avg_temp'] }}°C across all searches{% endif %}
+        </p>
+      </div>
+      <span class="spacer"></span>
+
+      <form method="get" action="{{ url_for('history') }}" class="searchbar" style="flex:0 1 auto">
+        <input type="hidden" name="units" value="{{ units }}">
+        <div class="field">
+          <label class="label sr-only" for="q">Filter by city</label>
+          <input type="search" id="q" name="q" value="{{ q }}" placeholder="Filter by city…" style="min-width:190px">
+        </div>
+        <button class="btn btn--sm" type="submit">Filter</button>
+        {% if q %}<a class="btn btn--ghost btn--sm" href="{{ url_for('history', units=units) }}">Clear</a>{% endif %}
+      </form>
+    </div>
+  </section>
+
+  <section class="card card--flush">
+    {% if rows %}
+      <div class="table-wrap">
+        <table>
+          <caption class="sr-only">Weather searches, newest first</caption>
+          <thead>
+            <tr>
+              <th scope="col">City</th>
+              <th scope="col">Temp</th>
+              <th scope="col">Feels</th>
+              <th scope="col">Humidity</th>
+              <th scope="col">Wind</th>
+              <th scope="col">Condition</th>
+              <th scope="col">When</th>
+              <th scope="col"><span class="sr-only">Actions</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for row in rows %}
+              {% set u = row['units'] or 'metric' %}
+              <tr>
+                <td class="city">
+                  <form action="{{ url_for('result') }}" method="post" class="inline-form">
+                    <input type="hidden" name="city" value="{{ row['city'] }}">
+                    <input type="hidden" name="units" value="{{ units }}">
+                    <button class="chip" type="submit" title="Search {{ row['city'] }} again">
+                      {{ row['city'] }}
+                    </button>
+                  </form>
+                </td>
+                <td class="num">{{ row['temperature'] | round0 }}°{{ 'C' if u == 'metric' else 'F' }}</td>
+                <td class="num faint">{{ (row['feels_like'] | round0) if row['feels_like'] is not none else '—' }}°</td>
+                <td class="num">{{ row['humidity'] }}%</td>
+                <td class="num">{{ row['wind_speed'] | round1 }}</td>
+                <td class="cond">
+                  <span class="cond__cell">{{ wicon(row['condition']) }} {{ row['condition'] }}</span>
+                </td>
+                <td class="num faint small nowrap">{{ row['date_time'] }}</td>
+                <td>
+                  <form action="{{ url_for('delete', entry_id=row['id']) }}" method="post"
+                        class="inline-form" onsubmit="return confirm('Delete this entry?');">
+                    <input type="hidden" name="page" value="{{ page }}">
+                    <input type="hidden" name="q" value="{{ q }}">
+                    <button class="btn btn--ghost btn--sm btn--icon delete-btn" type="submit"
+                            aria-label="Delete the {{ row['city'] }} entry from {{ row['date_time'] }}">
+                      {{ icon('x', 'ico ico--sm') }}
+                    </button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      {% if pages > 1 %}
+        <nav class="pager" aria-label="History pages">
+          <a class="{{ 'is-disabled' if page <= 1 }}"
+             href="{{ url_for('history', page=page-1, q=q, units=units) }}"
+             {% if page <= 1 %}aria-disabled="true" tabindex="-1"{% endif %}>← Prev</a>
+          {% for p in range(1, pages + 1) %}
+            {% if p == 1 or p == pages or (p >= page - 1 and p <= page + 1) %}
+              {% if p == page %}
+                <span class="is-current" aria-current="page">{{ p }}</span>
+              {% else %}
+                <a href="{{ url_for('history', page=p, q=q, units=units) }}">{{ p }}</a>
+              {% endif %}
+            {% elif p == page - 2 or p == page + 2 %}
+              <span class="is-disabled">…</span>
+            {% endif %}
+          {% endfor %}
+          <a class="{{ 'is-disabled' if page >= pages }}"
+             href="{{ url_for('history', page=page+1, q=q, units=units) }}"
+             {% if page >= pages %}aria-disabled="true" tabindex="-1"{% endif %}>Next →</a>
+        </nav>
+      {% endif %}
+
+    {% else %}
+      <div class="empty">
+        <div class="empty__icon" aria-hidden="true">{{ wicon('clouds') }}</div>
+        <h2 style="margin:0">{{ 'No results for “' ~ q ~ '”' if q else 'No searches yet' }}</h2>
+        <p class="small" style="margin:0 0 6px">
+          {{ 'Try a different city name.' if q else 'Search for a city and it will be saved here automatically.' }}
+        </p>
+        <a class="btn btn--primary btn--sm" href="{{ url_for('home', units=units) }}">Search a city</a>
+      </div>
+    {% endif %}
+  </section>
+
+  {% if rows %}
+    <div class="row" style="justify-content:space-between">
+      <a class="btn btn--ghost btn--sm" href="{{ url_for('home', units=units) }}">← Back to search</a>
+      <form action="{{ url_for('clear_history') }}" method="post"
+            onsubmit="return confirm('Delete ALL search history? This cannot be undone.');">
+        <button class="btn btn--danger btn--sm" type="submit">Clear all history</button>
+      </form>
+    </div>
+  {% endif %}
+</div>
+{% endblock %}

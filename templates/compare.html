@@ -1,0 +1,122 @@
+{% extends "base.html" %}
+{% from "_macros.html" import wicon, icon with context %}
+
+{% block title %}Compare cities — weather side by side{% endblock %}
+{% block body_class %}sky-clouds{% endblock %}
+{% block wrap_class %}wrap--narrow{% endblock %}
+
+{% block content %}
+<div class="stack">
+
+  <section class="card">
+    <p class="eyebrow">Head to head</p>
+    <h1 style="margin-bottom:6px">Compare two cities</h1>
+    <p class="muted small" style="margin-bottom:16px">
+      Temperature, feels-like, humidity, wind and conditions — side by side.
+    </p>
+
+    <form method="post" action="{{ url_for('compare') }}">
+      <input type="hidden" name="units" value="{{ units }}">
+      <div class="searchbar">
+        <div class="field" style="flex:1 1 200px">
+          <label class="label" for="city1">First city</label>
+          <input type="text" id="city1" name="city1" value="{{ city1 }}"
+                 placeholder="e.g. Bengaluru" required autocomplete="off" spellcheck="false">
+          {% if errors.city1 %}<div class="field-error">{{ errors.city1 }}</div>{% endif %}
+        </div>
+        <div class="field" style="flex:1 1 200px">
+          <label class="label" for="city2">Second city</label>
+          <input type="text" id="city2" name="city2" value="{{ city2 }}"
+                 placeholder="e.g. Mumbai" required autocomplete="off" spellcheck="false">
+          {% if errors.city2 %}<div class="field-error">{{ errors.city2 }}</div>{% endif %}
+        </div>
+        <div class="field" style="align-self:end; flex:0 0 auto">
+          <button class="btn btn--primary" type="submit">Compare</button>
+        </div>
+      </div>
+      <div class="row" style="margin-top:12px">
+        <span class="small faint">Quick pairs:</span>
+        {% for a, b in [('Bengaluru','Delhi'), ('Mumbai','Chennai'), ('London','Tokyo')] %}
+          <button class="chip" type="submit" name="pair" value="{{ a }}|{{ b }}"
+                  onclick="document.getElementById('city1').value='{{ a }}';document.getElementById('city2').value='{{ b }}';">
+            {{ a }} vs {{ b }}
+          </button>
+        {% endfor %}
+      </div>
+    </form>
+  </section>
+
+  {% if w1 and w2 %}
+    {% set rows = [
+      ('Feels like', (w1.feels_like | round0) ~ sym, (w2.feels_like | round0) ~ sym, w1.feels_like, w2.feels_like),
+      ('Humidity',   w1.humidity ~ '%',              w2.humidity ~ '%',              w1.humidity,   w2.humidity),
+      ('Wind',       (w1.wind_speed | round1) ~ ' ' ~ wind_unit, (w2.wind_speed | round1) ~ ' ' ~ wind_unit, w1.wind_speed, w2.wind_speed),
+      ('Pressure',   w1.pressure ~ ' hPa',           w2.pressure ~ ' hPa',           w1.pressure,   w2.pressure),
+      ('High / Low', (w1.temp_max | round0) ~ '° / ' ~ (w1.temp_min | round0) ~ '°', (w2.temp_max | round0) ~ '° / ' ~ (w2.temp_min | round0) ~ '°', none, none)
+    ] %}
+    {% set diff = w1.temperature - w2.temperature %}
+
+    <section class="compare-grid">
+      <!-- City 1 -->
+      <div class="card vs-card">
+        <div class="vs-card__head">
+          <div class="vs-card__icon" aria-hidden="true">{{ wicon(w1.main, w1.icon) }}</div>
+          <div>
+            <div class="vs-card__city">{{ city1 }}{% if w1.country %} <span class="faint small">{{ w1.country }}</span>{% endif %}</div>
+            <div class="vs-card__cond">{{ w1.condition }}</div>
+          </div>
+        </div>
+        <div class="vs-card__temp">{{ w1.temperature | round0 }}<span class="faint" style="font-size:.4em">{{ sym }}</span></div>
+        {% for label, a, b, na, nb in rows %}
+          <div class="vs-row {{ 'vs-row--win' if na is not none and nb is not none and na < nb and label in ['Wind','Humidity'] }}">
+            <span>{{ label }}</span><span>{{ a }}</span>
+          </div>
+        {% endfor %}
+      </div>
+
+      <div class="vs" aria-hidden="true">VS</div>
+
+      <!-- City 2 -->
+      <div class="card vs-card">
+        <div class="vs-card__head">
+          <div class="vs-card__icon" aria-hidden="true">{{ wicon(w2.main, w2.icon) }}</div>
+          <div>
+            <div class="vs-card__city">{{ city2 }}{% if w2.country %} <span class="faint small">{{ w2.country }}</span>{% endif %}</div>
+            <div class="vs-card__cond">{{ w2.condition }}</div>
+          </div>
+        </div>
+        <div class="vs-card__temp">{{ w2.temperature | round0 }}<span class="faint" style="font-size:.4em">{{ sym }}</span></div>
+        {% for label, a, b, na, nb in rows %}
+          <div class="vs-row {{ 'vs-row--win' if na is not none and nb is not none and nb < na and label in ['Wind','Humidity'] }}">
+            <span>{{ label }}</span><span>{{ b }}</span>
+          </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <div class="verdict">
+      {% set warmer = city1 if diff > 0 else city2 %}
+      {% set cooler = city2 if diff > 0 else city1 %}
+      {% if diff | abs < 0.5 %}
+        <strong>{{ city1 }}</strong> and <strong>{{ city2 }}</strong> are essentially the same temperature right now.
+      {% else %}
+        <strong>{{ warmer }}</strong> is <strong>{{ (diff | abs) | round1 }}{{ sym }}</strong>
+        warmer than <strong>{{ cooler }}</strong> right now.
+      {% endif %}
+      {% if (w1.humidity - w2.humidity) | abs > 20 %}
+        Humidity differs by {{ (w1.humidity - w2.humidity) | abs }} points, so it will feel noticeably different.
+      {% endif %}
+    </div>
+
+  {% elif errors %}
+    <div class="card empty">
+      <div class="empty__icon" aria-hidden="true">{{ wicon('mist') }}</div>
+      <p style="margin:0">We couldn't compare those cities yet — fix the fields above and try again.</p>
+    </div>
+  {% endif %}
+
+  <div class="row" style="justify-content:center">
+    <a class="btn btn--ghost btn--sm" href="{{ url_for('home', units=units) }}">← Back to search</a>
+  </div>
+</div>
+{% endblock %}

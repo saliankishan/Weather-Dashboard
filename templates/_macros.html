@@ -1,0 +1,171 @@
+{# ---------------------------------------------------------------------------
+   Shared macros: inline SVG weather icons, theme class, top bar.
+
+   Icons are inline SVG on a 24×24 grid (Lucide-style geometry) instead of
+   emoji or remote PNGs: they render identically on every OS, scale with the
+   surrounding font-size, inherit theme colours, and work offline.
+   --------------------------------------------------------------------------- #}
+
+{% macro _svg(cls='', extra='') -%}
+<svg class="wi {{ cls }}" viewBox="0 0 24 24" role="img" aria-hidden="true" focusable="false"
+     fill="none" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" {{ extra }}>
+{%- endmacro %}
+
+{# Main icon macro. Pass any OpenWeather `main`/`description` text plus the icon code. #}
+{% macro wicon(main, icon='', cls='') -%}
+  {%- set m = (main or '') | lower -%}
+  {%- set night = icon.endswith('n') if icon else false -%}
+  {{ _svg(cls) }}
+    {%- if 'thunder' in m or 'storm' in m -%}
+      <path class="wi-cloud" d="M6 16.326A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 .5 8.973"/>
+      <path class="wi-bolt" d="m13 12-3 5h4l-3 5"/>
+    {%- elif 'drizzle' in m -%}
+      <path class="wi-cloud" d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+      <g class="wi-drop">
+        <path d="M8 14v1"/><path d="M8 19v1"/>
+        <path d="M12 16v1"/><path d="M12 21v1"/>
+        <path d="M16 14v1"/><path d="M16 19v1"/>
+      </g>
+    {%- elif 'rain' in m -%}
+      <path class="wi-cloud" d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+      <g class="wi-drop">
+        <path d="M16 14v6"/><path d="M8 14v6"/><path d="M12 16v6"/>
+      </g>
+    {%- elif 'snow' in m -%}
+      <path class="wi-cloud" d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/>
+      <g class="wi-snow">
+        <path d="M8 15h.01"/><path d="M8 19h.01"/>
+        <path d="M12 17h.01"/><path d="M12 21h.01"/>
+        <path d="M16 15h.01"/><path d="M16 19h.01"/>
+      </g>
+    {%- elif 'squall' in m or 'tornado' in m or 'wind' in m -%}
+      <g class="wi-wind">
+        <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/>
+        <path d="M9.6 4.6A2 2 0 1 1 11 8H2"/>
+        <path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+      </g>
+    {%- elif 'clear' in m -%}
+      {%- if night -%}
+        <path class="wi-moon" d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+      {%- else -%}
+        <circle class="wi-sun" cx="12" cy="12" r="4"/>
+        <g class="wi-sun">
+          <path d="M12 2v2"/><path d="M12 20v2"/>
+          <path d="M4.93 4.93l1.41 1.41"/><path d="M17.66 17.66l1.41 1.41"/>
+          <path d="M2 12h2"/><path d="M20 12h2"/>
+          <path d="M6.34 17.66l-1.41 1.41"/><path d="M19.07 4.93l-1.41 1.41"/>
+        </g>
+      {%- endif -%}
+    {%- elif 'cloud' in m -%}
+      {%- if night -%}
+        <path class="wi-moon" d="M13 16a3 3 0 1 1 0 6H7a5 5 0 1 1 4.9-6Z"/>
+        <path class="wi-moon" d="M10.1 9A6 6 0 0 1 16 4a4.24 4.24 0 0 0 6 6 6 6 0 0 1-3 5.197"/>
+      {%- else -%}
+        <g class="wi-sun">
+          <path d="M12 2v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="M20 12h2"/>
+          <path d="m19.07 4.93-1.41 1.41"/>
+          <path d="M15.947 12.65a4 4 0 0 0-5.925-4.128"/>
+        </g>
+        <path class="wi-cloud" d="M13 22H7a5 5 0 1 1 4.9-6H13a3 3 0 0 1 0 6Z"/>
+      {%- endif -%}
+    {%- elif 'mist' in m or 'fog' in m or 'haze' in m or 'smoke' in m or 'dust' in m or 'sand' in m -%}
+      <g class="wi-mist">
+        <path d="M3 9h13"/><path d="M5 13h16"/><path d="M3 17h13"/><path d="M7 21h13"/>
+      </g>
+    {%- else -%}
+      <circle class="wi-sun" cx="12" cy="12" r="4"/>
+      <g class="wi-sun">
+        <path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/>
+      </g>
+    {%- endif -%}
+  </svg>
+{%- endmacro %}
+
+{# Small standalone UI icons (24×24 grid). #}
+{% macro icon(name, cls='') -%}
+  {{ _svg(cls) }}
+    {%- if name == 'search' -%}
+      <circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/>
+    {%- elif name == 'pin' -%}
+      <path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/>
+      <circle cx="12" cy="10" r="3"/>
+    {%- elif name == 'compass' -%}
+      <circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.1 5.1-5.1 2.1 2.1-5.1z"/>
+    {%- elif name == 'history' -%}
+      <path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 3v5h5"/><path d="M12 8v4l3 2"/>
+    {%- elif name == 'compare' -%}
+      <path d="M4 8h13"/><path d="m7 5-3 3 3 3"/><path d="M20 16H7"/><path d="m17 13 3 3-3 3"/>
+    {%- elif name == 'refresh' -%}
+      <path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4.5V11h-6.5"/>
+    {%- elif name == 'droplet' -%}
+      <path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/>
+    {%- elif name == 'wind' -%}
+      <path d="M17.7 7.7a2.5 2.5 0 1 1 1.8 4.3H2"/><path d="M9.6 4.6A2 2 0 1 1 11 8H2"/><path d="M12.6 19.4A2 2 0 1 0 14 16H2"/>
+    {%- elif name == 'gauge' -%}
+      <path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>
+    {%- elif name == 'eye' -%}
+      <path d="M2.1 12.3a1 1 0 0 1 0-.7 10.7 10.7 0 0 1 19.8 0 1 1 0 0 1 0 .7 10.7 10.7 0 0 1-19.8 0"/>
+      <circle cx="12" cy="12" r="3"/>
+    {%- elif name == 'sunrise' -%}
+      <path d="M12 2v6"/><path d="m4.22 10.22 1.42 1.42"/><path d="M2 18h2"/><path d="M20 18h2"/>
+      <path d="m18.36 11.64 1.42-1.42"/><path d="M22 22H2"/><path d="m8 6 4-4 4 4"/><path d="M16 18a4 4 0 0 0-8 0"/>
+    {%- elif name == 'sunset' -%}
+      <path d="M12 10V2"/><path d="m4.93 10.93 1.41 1.41"/><path d="M2 18h2"/><path d="M20 18h2"/>
+      <path d="m19.07 10.93-1.41 1.41"/><path d="M22 22H2"/><path d="m16 6-4 4-4-4"/><path d="M16 18a4 4 0 0 0-8 0"/>
+    {%- elif name == 'trash' -%}
+      <path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v5"/><path d="M14 11v5"/>
+    {%- elif name == 'x' -%}
+      <path d="m6 6 12 12"/><path d="m18 6-12 12"/>
+    {%- elif name == 'external' -%}
+      <path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>
+    {%- elif name == 'filter' -%}
+      <path d="M3 5h18"/><path d="M6.5 12h11"/><path d="M10 19h4"/>
+    {%- elif name == 'arrow-left' -%}
+      <path d="M19 12H5"/><path d="m12 19-7-7 7-7"/>
+    {%- endif -%}
+  </svg>
+{%- endmacro %}
+
+{# Theme class for <body>, so the page palette matches the sky. #}
+{% macro sky_class(main) -%}
+  {%- set m = (main or '') | lower -%}
+  {%- if 'thunder' in m -%}sky-storm
+  {%- elif 'drizzle' in m or 'rain' in m -%}sky-rain
+  {%- elif 'snow' in m -%}sky-snow
+  {%- elif 'mist' in m or 'fog' in m or 'haze' in m or 'smoke' in m -%}sky-mist
+  {%- elif 'cloud' in m -%}sky-clouds
+  {%- elif 'clear' in m -%}sky-clear
+  {%- else -%}sky-clouds
+  {%- endif -%}
+{%- endmacro %}
+
+{# Top navigation, shared by every page. #}
+{% macro topbar(active='', units='metric') -%}
+<header class="topbar">
+  <div class="topbar__inner">
+    <a class="brand" href="{{ url_for('home', units=units) }}">
+      <span class="brand__mark">{{ wicon('clouds', '03d') }}</span>
+      <span>Weather Dashboard</span>
+    </a>
+
+    <nav class="nav" aria-label="Main">
+      <a href="{{ url_for('home', units=units) }}" {% if active == 'home' %}aria-current="page"{% endif %}>Search</a>
+      <a href="{{ url_for('compare', units=units) }}" {% if active == 'compare' %}aria-current="page"{% endif %}>Compare</a>
+      <a href="{{ url_for('history', units=units) }}" {% if active == 'history' %}aria-current="page"{% endif %}>History</a>
+    </nav>
+
+    <span class="spacer"></span>
+
+    <div class="segmented" role="group" aria-label="Temperature units">
+      <a href="{{ unit_url('metric') }}"
+         class="{{ 'is-active' if units == 'metric' }}"
+         {% if units == 'metric' %}aria-current="true"{% endif %}
+         title="Show temperatures in Celsius">°C</a>
+      <a href="{{ unit_url('imperial') }}"
+         class="{{ 'is-active' if units == 'imperial' }}"
+         {% if units == 'imperial' %}aria-current="true"{% endif %}
+         title="Show temperatures in Fahrenheit">°F</a>
+    </div>
+  </div>
+</header>
+{%- endmacro %}

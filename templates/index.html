@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+{% from "_macros.html" import wicon, icon with context %}
+
+{% block title %}Weather Dashboard — search any city{% endblock %}
+{% block body_class %}sky-clouds{% endblock %}
+
+{% block content %}
+<section class="card hero">
+  <div>
+    <p class="eyebrow">Live weather · 5-day forecast · map</p>
+    <h1>Weather you can actually read.</h1>
+    <p>
+      Search any city for current conditions, a five-day outlook and its spot on
+      the map — in °C or °F. Your recent searches are saved automatically.
+    </p>
+
+    <form class="searchbar" action="{{ url_for('result') }}" method="post" id="searchForm" role="search">
+      <div class="field">
+        <label class="label" for="city">City name</label>
+        <input type="text" id="city" name="city" list="recentCities"
+               placeholder="e.g. Bengaluru, Mumbai, London" required
+               autocomplete="off" spellcheck="false" autofocus>
+        <datalist id="recentCities">
+          {% for r in recent %}<option value="{{ r['city'] }}">{% endfor %}
+        </datalist>
+      </div>
+      <input type="hidden" name="units" value="{{ units }}">
+      <div class="field" style="align-self:end; flex:0 0 auto;">
+        <button class="btn btn--primary" type="submit" id="searchBtn">
+          {{ icon('search', 'ico') }}
+          Search
+        </button>
+      </div>
+    </form>
+
+    <div class="row" style="margin-top:14px">
+      <button class="btn btn--ghost btn--sm" type="button" id="geoBtn">
+        {{ icon('pin', 'ico') }}
+        Use my location
+      </button>
+      <a class="btn btn--ghost btn--sm" href="{{ url_for('compare', units=units) }}">
+        {{ icon('compare', 'ico') }}
+        Compare cities
+      </a>
+      <a class="btn btn--ghost btn--sm" href="{{ url_for('history', units=units) }}">
+        {{ icon('history', 'ico') }}
+        History
+      </a>
+    </div>
+
+    <p class="small faint" id="geoStatus" role="status" aria-live="polite" style="margin:10px 0 0"></p>
+  </div>
+
+  <div class="hero__art" aria-hidden="true">
+    {{ wicon('clouds', '03d') }}
+  </div>
+</section>
+
+<section class="card" aria-labelledby="recentHeading">
+  <div class="card__head">
+    <h2 id="recentHeading">Recent searches</h2>
+    {% if recent %}<span class="hint">{{ recent|length }} saved</span>{% endif %}
+  </div>
+
+  {% if recent %}
+    <div class="row">
+      {% for r in recent %}
+        <form action="{{ url_for('result') }}" method="post" class="inline-form">
+          <input type="hidden" name="city" value="{{ r['city'] }}">
+          <input type="hidden" name="units" value="{{ units }}">
+          <button class="chip" type="submit" title="Search {{ r['city'] }} again">
+            {{ icon('pin', 'ico ico--sm') }}
+            {{ r['city'] }}
+            <span class="faint">· {{ r['hits'] }}×</span>
+          </button>
+        </form>
+      {% endfor %}
+    </div>
+  {% else %}
+    <p class="muted small" style="margin:0">
+      Nothing yet — your first search will show up here.
+      Try one of these:
+    </p>
+    <div class="row" style="margin-top:10px">
+      {% for c in ['Bengaluru', 'Mumbai', 'Delhi', 'London', 'Tokyo'] %}
+        <form action="{{ url_for('result') }}" method="post" class="inline-form">
+          <input type="hidden" name="city" value="{{ c }}">
+          <input type="hidden" name="units" value="{{ units }}">
+          <button class="chip" type="submit">{{ c }}</button>
+        </form>
+      {% endfor %}
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function () {
+  var geoBtn = document.getElementById('geoBtn');
+  var status = document.getElementById('geoStatus');
+  var searchBtn = document.getElementById('searchBtn');
+  var form = document.getElementById('searchForm');
+
+  // Immediate feedback when the form is submitted.
+  form.addEventListener('submit', function () {
+    searchBtn.disabled = true;
+    searchBtn.classList.add('is-busy');
+    searchBtn.innerHTML = 'Searching…';
+  });
+
+  function say(msg) { status.textContent = msg; }
+
+  geoBtn.addEventListener('click', function () {
+    if (!navigator.geolocation) {
+      say('This browser does not support location sharing — type a city instead.');
+      return;
+    }
+    geoBtn.disabled = true;
+    say('Getting your position…');
+
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      say('Finding the city for your location…');
+      var q = 'lat=' + pos.coords.latitude + '&lon=' + pos.coords.longitude;
+      fetch('/get_location?' + q)
+        .then(function (r) { return r.json(); })
+        .then(function (data) {
+          if (!data.city) throw new Error(data.error || 'Location not recognised');
+          say('Found ' + data.city + ' — loading…');
+          var f = document.createElement('form');
+          f.method = 'POST';
+          f.action = '{{ url_for("result") }}';
+          [['city', data.city], ['units', '{{ units }}']].forEach(function (pair) {
+            var i = document.createElement('input');
+            i.type = 'hidden'; i.name = pair[0]; i.value = pair[1];
+            f.appendChild(i);
+          });
+          document.body.appendChild(f);
+          f.submit();
+        })
+        .catch(function (err) {
+          geoBtn.disabled = false;
+          say(err.message + ' — please type a city name instead.');
+        });
+    }, function (err) {
+      geoBtn.disabled = false;
+      var messages = {
+        1: 'Location permission was denied. You can type a city name instead.',
+        2: 'Your location is unavailable right now. Try a city name.',
+        3: 'Location lookup timed out. Try a city name.'
+      };
+      say(messages[err.code] || 'Could not get your location.');
+    }, { timeout: 10000, maximumAge: 300000 });
+  });
+})();
+</script>
+{% endblock %}
