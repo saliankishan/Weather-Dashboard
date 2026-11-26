@@ -1,4 +1,20 @@
-# Weather Dashboard (Flask + OpenWeather)
+# Weather Dashboard
+
+## Browser version — GitHub Pages
+
+Live demo: https://saliankishan.github.io/Weather-Dashboard/
+
+The `docs/` folder is a standalone HTML/CSS/JavaScript app. No Python server or API key is needed. It includes city search with matching-location choices, current conditions, five daily forecasts, side-by-side comparisons, Celsius/Fahrenheit, maps, optional geolocation, refresh, and filterable/deletable browser history.
+
+Weather is provided by Open-Meteo (free non-commercial endpoint); locations come from GeoNames via Open-Meteo and maps from OpenStreetMap. Forecasts use daily highs/lows, rather than the Flask version’s midday samples. Weather notes are informational, not official warnings.
+
+History stores up to 50 recent locations in localStorage on this browser, not the Flask SQLite database. Location permission is requested only after clicking the location button; coordinates are sent to weather/map providers. The app shows coordinates-based weather as “Your location” rather than reverse-geocoding a city. Internet access is required for live weather and maps; API quotas and outages can affect availability.
+
+Run locally: `python -m http.server 8000 --directory docs`, then open http://localhost:8000. GitHub Actions deploys only `docs/` to Pages. If initial deployment needs setup, choose Settings → Pages → Source → GitHub Actions.
+
+## Original Flask + OpenWeather app
+
+The Python app is preserved and can still run independently.
 
 Search a city for current conditions, a 5-day forecast and a map; compare two
 cities; browse and manage your search history. °C / °F everywhere.
@@ -7,7 +23,7 @@ cities; browse and manage your search history. °C / °F everywhere.
 
 ```bash
 pip install -r requirements.txt
-export OPENWEATHER_API_KEY="your_key_here"   # optional, a demo key is built in
+export OPENWEATHER_API_KEY="your_key_here"   # required for live OpenWeather requests
 python app.py
 # open http://localhost:5000
 ```
