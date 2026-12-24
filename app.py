@@ -109,31 +109,73 @@ class WeatherError(Exception):
 
 
 def _get(path, **params):
+    """Fetch and validate an OpenWeather response, with a short in-memory cache."""
+    if not API_KEY:
+        raise WeatherError(
+            "The weather API key is not configured. Please add OPENWEATHER_API_KEY.",
+            503,
+        )
+
     params.update({"appid": API_KEY})
     cache_key = (path, tuple(sorted(params.items())))
     cached = _cache_get(cache_key)
     if cached is not None:
         return cached
+
     try:
-        r = requests.get(f"{API_BASE}/{path}", params=params, timeout=TIMEOUT)
+        response = requests.get(
+            f"{API_BASE}/{path}", params=params, timeout=TIMEOUT
+        )
     except requests.Timeout:
-        raise WeatherError("The weather service took too long to respond. Please try again.", 504)
+        raise WeatherError(
+            "The weather service took too long to respond. Please try again.",
+            504,
+        )
     except requests.RequestException:
-        raise WeatherError("Couldn't reach the weather service. Check your connection and try again.", 503)
+        raise WeatherError(
+            "Couldn't reach the weather service. Check your connection and try again.",
+            503,
+        )
 
     try:
-        data = r.json()
+        data = response.json()
     except ValueError:
-        raise WeatherError("The weather service returned an unexpected response.", 502)
+        raise WeatherError(
+            "The weather service returned an unexpected response.", 502
+        )
 
-    if str(data.get("cod")) != "200":
-        if str(data.get("cod")) == "404":
-            raise WeatherError("We couldn't find that city. Check the spelling and try again.", 404)
-        if str(data.get("cod")) == "401":
-            raise WeatherError("The weather API key is invalid or not activated yet.", 401)
-        if str(data.get("cod")) == "429":
-            raise WeatherError("Too many requests right now. Please wait a minute and try again.", 429)
-        raise WeatherError(data.get("message", "Something went wrong fetching the weather."), 400)
+    if not isinstance(data, dict):
+        raise WeatherError(
+            "The weather service returned an unexpected response.", 502
+        )
+
+    # OpenWeather normally includes a cod field; use HTTP status as fallback.
+    code = str(data.get("cod", response.status_code))
+    if response.status_code >= 400 or code != "200":
+        if code == "404":
+            raise WeatherError(
+                "We couldn't find that city. Check the spelling and try again.",
+                404,
+            )
+        if code == "401":
+            raise WeatherError(
+                "The weather API key is invalid or not activated yet.", 401
+            )
+        if code == "429":
+            raise WeatherError(
+                "Too many requests right now. Please wait a minute and try again.",
+                429,
+            )
+        if response.status_code >= 500:
+            raise WeatherError(
+                "The weather service is temporarily unavailable. Please try again.",
+                503,
+            )
+        raise WeatherError(
+            data.get("message", "Something went wrong fetching the weather."),
+            502 if response.status_code >= 400 else 400,
+        )
+
     return _cache_set(cache_key, data)
 
 
